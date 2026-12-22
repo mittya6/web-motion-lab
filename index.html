@@ -1,428 +1,333 @@
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="ja">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css"
-        integrity="sha512-xh6O/CkQoPOWDdYTDqeRdPCVd1SpvCA9XXcUnZS2FmJNp1coAFzvtCN9BmamE+4aHK8yyUHUSCcJHgXloTyT2A=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/js/all.min.js"
-        integrity="sha512-naukR7I+Nk6gp7p5TMA4ycgfxaZBJ7MO5iC3Fp6ySQyKFHOGfpkSZkYVWV5R7u7cfAicxanwYQ5D1e17EfJcMA=="
-        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <link rel="stylesheet" href="https://unpkg.com/microtip/microtip.css" crossorigin="anonymous"
-        referrerpolicy="no-referrer" />
+    <title>sandbox-css — サンプル一覧</title>
     <style>
-        .grid-container>header {
-            grid-area: head;
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #f6f5f2;
+            --surface: #ffffff;
+            --ink: #1d1d1f;
+            --muted: #6b6b70;
+            --line: #e4e2dc;
+            --accent: #3d5afe;
         }
 
-        .grid-container>aside {
-            grid-area: side;
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.6;
+            min-height: 100vh;
         }
 
-        .grid-container>main {
-            grid-area: main;
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: color-mix(in srgb, var(--bg) 88%, transparent);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--line);
         }
 
-        .grid-container>footer {
-            grid-area: foot;
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 24px 14px;
         }
 
-        .grid-container {
+        .title-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        h1 { font-size: 1.4rem; letter-spacing: .02em; }
+        h1 small { font-size: .85rem; font-weight: 400; color: var(--muted); margin-left: 8px; }
+
+        #search {
+            width: min(320px, 100%);
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface);
+            font: inherit;
+            font-size: .9rem;
+            outline: none;
+        }
+        #search:focus { border-color: var(--accent); }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        nav a {
+            font-size: .8rem;
+            text-decoration: none;
+            color: var(--muted);
+            padding: 3px 10px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface);
+            transition: color .15s, border-color .15s;
+        }
+        nav a:hover { color: var(--accent); border-color: var(--accent); }
+        nav a span { opacity: .6; margin-left: 4px; }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 24px 64px;
+        }
+
+        section { margin-top: 32px; scroll-margin-top: 140px; }
+        section[hidden] { display: none; }
+
+        h2 {
+            font-size: 1rem;
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid var(--ink);
+        }
+        h2 .desc { font-size: .8rem; font-weight: 400; color: var(--muted); }
+        h2 .count { margin-left: auto; font-size: .8rem; font-weight: 400; color: var(--muted); }
+
+        ul {
+            list-style: none;
             display: grid;
-            grid-template-areas:
-                'side main'
-                'side main'
-                'foot foot';
-            grid-template-rows: 100px auto 64px;
-            grid-template-columns: 1fr 2fr;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 10px;
         }
 
-        aside.bg{
-            background: linear-gradient(to bottom, #ff4f8b, #dff1ff);
+        li a {
+            display: block;
+            height: 100%;
+            padding: 12px 14px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            text-decoration: none;
+            color: inherit;
+            transition: border-color .15s, transform .15s, box-shadow .15s;
+        }
+        li a:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgb(0 0 0 / .06);
+        }
+        li a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .name { display: block; font-weight: 600; font-size: .92rem; }
+        .sub { display: block; font-size: .78rem; color: var(--muted); margin-top: 2px; }
+        .file {
+            display: block;
+            margin-top: 6px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: .72rem;
+            color: var(--muted);
+            word-break: break-all;
         }
 
-        aside .color {
-            position: absolute;
-            filter:blur(150px);
-        }
+        .empty { margin-top: 40px; color: var(--muted); text-align: center; }
 
-        aside .color:nth-child(1) {
-            background: #ff4f8b;
-            width: 600px;
-            height: 600px;
-            top: -350px;
-        }
-
-        aside .color:nth-child(2) {
-            background: #00d2ff;
-            width: 500px;
-            height: 500px;
-            bottom: -150px;
-            left: 30px;
-        }
-
-        aside .color:nth-child(3) {
-            background: #fffd87;
-            width: 300px;
-            height: 300px;
-            bottom: 50px;
-            right: 0;
+        @media (prefers-reduced-motion: reduce) {
+            li a { transition: none; }
+            li a:hover { transform: none; }
         }
     </style>
 </head>
 
-<body class="relative">
-    <aside class="bg absolute top-0 left-0 h-screen w-screen overflow-hidden">
-        <div class="color"></div>
-        <div class="color"></div>
-        <div class="color"></div>
-    </aside>
-    <div class="grid-container h-screen absolute">
-        <aside class="">
-            <ul class="max-w-md divide-y divide-gray-200 m-8">
-                <li class="antialiased text-xl mb-4">
-
-                    <button aria-label="New Task" data-microtip-position="right" role="tooltip">
-                        <i
-                            class="fa-solid fa-square-plus transition duration-300 ease-in-out hover:scale-150 hover:text-cyan-900"></i>
-                    </button>
-
-                </li>
-                <li class="pb-3 sm:pb-4 flex items-center group cursor-pointer transition duration-300 ease-in-out hover:scale-105">
-                    <input type="radio" name="curTask" class="hidden peer"/>
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-900 truncate dark:text-white">
-                            服を買う
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                2022/10/10 ～ 2022/11/13
-                            </time>
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                宮城
-                            </time>
-                        </p>
-                    </div>
-                    <div class="invisible group-hover:visible flex-col pr-4">
-                        <div>
-                            <button aria-label="Delete Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-trash-can transition duration-300 ease-in-out hover:scale-150 hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                        <div>
-                            <button aria-label="Edit Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-pen-to-square transition duration-300 ease-in-out hover:scale-150  hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                    </div>
-                </li>
-
-                <li class="pb-3 sm:pb-4 flex items-center group hover:bg-neutral-50 cursor-pointer">
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-900 truncate dark:text-white">
-                            服を買う
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                2022/10/10 ～ 2022/11/13
-                            </time>
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                宮城
-                            </time>
-                        </p>
-                    </div>
-                    <div class="invisible group-hover:visible flex-col pr-4">
-                        <div>
-                            <button aria-label="Delete Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-trash-can transition duration-300 ease-in-out hover:scale-150 hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                        <div>
-                            <button aria-label="Edit Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-pen-to-square transition duration-300 ease-in-out hover:scale-150  hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                    </div>
-                </li>
-
-                <li class="pb-3 sm:pb-4 flex items-center group hover:bg-neutral-50 cursor-pointer">
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-900 truncate dark:text-white">
-                            服を買う
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                2022/10/10 ～ 2022/11/13
-                            </time>
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                宮城
-                            </time>
-                        </p>
-                    </div>
-                    <div class="invisible group-hover:visible flex-col pr-4">
-                        <div>
-                            <button aria-label="Delete Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-trash-can transition duration-300 ease-in-out hover:scale-150 hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                        <div>
-                            <button aria-label="Edit Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-pen-to-square transition duration-300 ease-in-out hover:scale-150  hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                    </div>
-                </li>
-
-                <li class="pb-3 sm:pb-4 flex items-center group hover:bg-neutral-50 cursor-pointer">
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-900 truncate dark:text-white">
-                            服を買う
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                2022/10/10 ～ 2022/11/13
-                            </time>
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                宮城
-                            </time>
-                        </p>
-                    </div>
-                    <div class="invisible group-hover:visible flex-col pr-4">
-                        <div>
-                            <button aria-label="Delete Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-trash-can transition duration-300 ease-in-out hover:scale-150 hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                        <div>
-                            <button aria-label="Edit Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-pen-to-square transition duration-300 ease-in-out hover:scale-150  hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                    </div>
-                </li>
-
-                <li class="pb-3 sm:pb-4 flex items-center group hover:bg-neutral-50 cursor-pointer">
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-900 truncate dark:text-white">
-                            服を買う
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                2022/10/10 ～ 2022/11/13
-                            </time>
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                宮城
-                            </time>
-                        </p>
-                    </div>
-                    <div class="invisible group-hover:visible flex-col pr-4">
-                        <div>
-                            <button aria-label="Delete Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-trash-can transition duration-300 ease-in-out hover:scale-150 hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                        <div>
-                            <button aria-label="Edit Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-pen-to-square transition duration-300 ease-in-out hover:scale-150  hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                    </div>
-                </li>
-
-                <li class="pb-3 sm:pb-4 flex items-center group hover:bg-neutral-50 cursor-pointer">
-                    <div class="flex-1">
-                        <p class="text-sm font-medium text-gray-900 truncate dark:text-white">
-                            服を買う
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                2022/10/10 ～ 2022/11/13
-                            </time>
-                        </p>
-                        <p class="text-sm text-gray-500 truncate dark:text-gray-400">
-                            <time class="mb-1 text-sm font-normal leading-none text-gray-400 ">
-                                宮城
-                            </time>
-                        </p>
-                    </div>
-                    <div class="invisible group-hover:visible flex-col pr-4">
-                        <div>
-                            <button aria-label="Delete Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-trash-can transition duration-300 ease-in-out hover:scale-150 hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                        <div>
-                            <button aria-label="Edit Task" data-microtip-position="left" role="tooltip">
-                                <i
-                                    class="fa-solid fa-pen-to-square transition duration-300 ease-in-out hover:scale-150  hover:text-cyan-900"></i>
-                            </button>
-                        </div>
-                    </div>
-                </li>
-
-            </ul>
-        </aside>
-        <main class="overflow-y-scroll">
-            <ol class="relative border-l border-gray-200 dark:border-gray-700 m-8">
-                <li class="mb-10 ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-                        zozoで買う
-                    </h3>
-                    <p class="mb-4 text-base font-normal text-gray-500 dark:text-gray-400">
-                        宮城
-                    </p>
-                </li>
-                <li class="mb-10 ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Marketing UI design in Figma</h3>
-                    <p class="text-base font-normal text-gray-500 dark:text-gray-400">All of the pages and components
-                        are first designed in Figma and we keep a parity between the two versions even as we update the
-                        project.</p>
-                </li>
-                <li class="mb-10 ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">E-Commerce UI code in Tailwind CSS
-                    </h3>
-                    <p class="text-base font-normal text-gray-500 dark:text-gray-400">
-                        Get started with dozens of web
-                        components and interactive elements built on top of Tailwind CSS.
-                    </p>
-                </li>
-                <li class="mb-10 ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">E-Commerce UI code in Tailwind CSS
-                    </h3>
-                    <p class="text-base font-normal text-gray-500 dark:text-gray-400">
-                        Get started with dozens of web
-                        components and interactive elements built on top of Tailwind CSS.
-                    </p>
-                </li>
-                <li class="mb-10 ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">E-Commerce UI code in Tailwind CSS
-                    </h3>
-                    <p class="text-base font-normal text-gray-500 dark:text-gray-400">
-                        Get started with dozens of web
-                        components and interactive elements built on top of Tailwind CSS.
-                    </p>
-                </li>
-                <li class="mb-10 ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">E-Commerce UI code in Tailwind CSS
-                    </h3>
-                    <p class="text-base font-normal text-gray-500 dark:text-gray-400">
-                        Get started with dozens of web
-                        components and interactive elements built on top of Tailwind CSS.
-                    </p>
-                </li>
-                <li class="mb-10 ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">E-Commerce UI code in Tailwind CSS
-                    </h3>
-                    <p class="text-base font-normal text-gray-500 dark:text-gray-400">
-                        Get started with dozens of web
-                        components and interactive elements built on top of Tailwind CSS.
-                    </p>
-                </li>
-                <li class="ml-4">
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700">
-                    </div>
-                    <time class="mb-1 text-sm font-normal leading-none text-gray-400 dark:text-gray-500">
-                        2022/10/10
-                    </time>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">E-Commerce UI code in Tailwind CSS
-                    </h3>
-                    <p class="text-base font-normal text-gray-500 dark:text-gray-400">
-                        Get started with dozens of web
-                        components and interactive elements built on top of Tailwind CSS.
-                    </p>
-                </li>
-            </ol>
-        </main>
-
-        <footer class="flex justify-between items-center">
-            <div
-                class="w-9 h-9 text-white border-2 border-slate-50 text-xl flex items-center justify-center rounded-lg">
-                <i class="fa-solid fa-people-line"></i>
+<body>
+    <header>
+        <div class="header-inner">
+            <div class="title-row">
+                <h1>sandbox-css<small id="total"></small></h1>
+                <input id="search" type="search" placeholder="ファイル名で絞り込み…" aria-label="サンプルを検索">
             </div>
+            <nav id="nav" aria-label="カテゴリ"></nav>
+        </div>
+    </header>
 
-            <div class="flex">
-                <div
-                    class="w-9 h-9 text-white border-2 border-slate-50 text-xl flex items-center justify-center rounded-xl">
-                    <i class="fa-solid fa-download"></i>
-                </div>
+    <main id="main"></main>
 
-                <div
-                    class="w-9 h-9 text-white border-2 border-slate-50 text-xl flex items-center justify-center rounded-xl">
-                    <i class="fa-solid fa-upload"></i>
-                </div>
+    <script>
+        // サンプルを追加したらここに1行追加する
+        const groups = [
+            { id: "3d", label: "3D", desc: "3D変形・立体アニメーション", items: [
+                ["3D_AnimatedStairs.html"],
+                ["3D_HTMLInCanvasBookFlip.html", "硝子の天文台 — HTML-in-Canvas でめくる観測ノート"],
+            ]},
+            { id: "background", label: "Background", desc: "背景エフェクト・パーティクル", items: [
+                ["Background_AnimatedEffects.html"],
+                ["Background_AnimatedGradient.html"],
+                ["Background_AnimatedSquare.html"],
+                ["Background_paint.html"],
+                ["Sandbox_Particle.js.html", "particles.js を使ったパーティクル"],
+            ]},
+            { id: "button", label: "Button / Link", desc: "ボタン・リンクのホバーエフェクト", items: [
+                ["Button_IconHoverEffectsWithText.html"],
+                ["Button_Neumorphism.html"],
+                ["Button_RingOfFire.html"],
+                ["Link_HoverEffect.html"],
+            ]},
+            { id: "card", label: "Card", desc: "カードコンポーネント", items: [
+                ["Card_.htmlGradientDropShadow.html"],
+                ["Card_Accordion.html"],
+                ["Card_Animated.html"],
+                ["Card_BorderAnimation.html"],
+                ["Card_Foldable.html"],
+                ["Card_GlowingGradientGlassmorphism.html"],
+                ["Card_HTMLInCanvasSlice.html", "HTML-in-Canvas — Card Slice Animation"],
+                ["Card_ImageHoverEffects.html"],
+                ["Card_InfiniteStackAnimationEffects.html"],
+                ["Card_Neumorphism.html"],
+                ["Card_ParallaxImageHoverEffects.html"],
+                ["Card_ResponsiveEffect.html"],
+                ["Card_RibbonShape.html"],
+                ["Card_RibbonShape2.html"],
+                ["Card_SVGSmoothAnimated.html"],
+                ["Card_TriangleWithHoverEffect.html"],
+                ["Card_WaterDrop.html"],
+                ["Card_WeirdDesign.html"],
+                ["Cards_StackedHoverEffects.html"],
+            ]},
+            { id: "form", label: "Form", desc: "フォームUI", items: [
+                ["Form_CreativeCheckList.html"],
+                ["Form_FloatingPlaceholder.html"],
+                ["Form_GradientBorderAnimationEffects.html"],
+                ["Form_LoginRegistration.html"],
+                ["Form_SelectCustomizable.html", "Select Option 新機能デモ"],
+            ]},
+            { id: "image", label: "Image", desc: "画像エフェクト", items: [
+                ["Image_DoubleExposureEffects.html"],
+                ["Image_HoverEffects.html"],
+                ["Image_SVGFilter.html"],
+            ]},
+            { id: "loading", label: "Loading", desc: "ローディング・インジケーター", items: [
+                ["Loading_AnimationEffect2.html"],
+                ["Loading_AnimationEffects.html"],
+                ["Loading_AnimationEffets.html"],
+                ["BarWave_AnimatedEqualizer.html", "Bar Wave - Animated Equalizer"],
+            ]},
+            { id: "menu", label: "Menu / Navigation", desc: "メニュー・ナビゲーション", items: [
+                ["Menu_Accordion.html", "Accordion — CSS Only"],
+                ["Menu_CSSScrollSpy.html", "CSS Scroll Spy — scroll-target-group"],
+                ["Menu_CircleMenus.html"],
+                ["Menu_CoolHoverEffect.html"],
+                ["Menu_Glassmorphism.html"],
+                ["Menu_ItemHoverEffects.html"],
+                ["Menu_ScrollStateQuery.html", "CSS scroll-state() — コンテナースクロール状態クエリー"],
+                ["Menu_WaterWave.html"],
+                ["MenuHoverEffect.html"],
+                ["Drawer_HamburgerSideNavbar.html"],
+            ]},
+            { id: "scroll", label: "Scroll / Carousel", desc: "スクロール連動・カルーセル", items: [
+                ["Carousel_CSSScrollSnap.html", "CSS Only Carousel — scroll-snap + ::scroll-button + ::scroll-marker"],
+                ["Scroll_JSAnimation.html"],
+                ["Scrollspy_Facke.html"],
+            ]},
+            { id: "svg", label: "SVG", desc: "SVGパスアニメーション", items: [
+                ["SVG_JSAnimate.html"],
+                ["SVG_JSAnimate2.html"],
+                ["SVG_JSFillAnimate.html"],
+                ["SVG_StrokeDashArraySample.html"],
+                ["SVG_StrokeDashOffsetSample.html"],
+            ]},
+            { id: "text", label: "Text", desc: "テキストアニメーション・ホバー", items: [
+                ["Text_Animation.html"],
+                ["TextHoverEffects.html"],
+                ["_Sample_CeMobileLogo.html", "疑似要素で組むロゴ"],
+            ]},
+            { id: "other", label: "Other", desc: "その他", items: [
+                ["Neumorphism.html"],
+                ["ResponsiveWebsite.html"],
+            ]},
+        ];
 
-            </div>
+        // "Card_GlowingGradientGlassmorphism.html" → "Glowing Gradient Glassmorphism"
+        const toName = (file) => {
+            const base = file.replace(/\.html$/, "");
+            const i = base.indexOf("_", 1);
+            const body = i > 0 ? base.slice(i + 1) : base;
+            return body
+                .replace(/\.html/g, "")
+                .replace(/_/g, " ")
+                .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+                .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+                .trim() || base;
+        };
 
-        </footer>
-    </div>
+        const main = document.getElementById("main");
+        const nav = document.getElementById("nav");
+        const el = (tag, cls, text) => {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text != null) e.textContent = text;
+            return e;
+        };
 
+        let total = 0;
+        for (const g of groups) {
+            total += g.items.length;
+
+            const navLink = el("a", null, g.label);
+            navLink.href = "#" + g.id;
+            navLink.append(el("span", null, g.items.length));
+            nav.append(navLink);
+
+            const sec = el("section");
+            sec.id = g.id;
+            const h2 = el("h2", null, g.label);
+            h2.append(el("span", "desc", g.desc), el("span", "count", g.items.length + " 件"));
+            const ul = el("ul");
+            for (const [file, sub] of g.items) {
+                const li = el("li");
+                li.dataset.key = (file + " " + (sub || "")).toLowerCase();
+                const a = el("a");
+                a.href = file;
+                a.append(el("span", "name", toName(file)));
+                if (sub) a.append(el("span", "sub", sub));
+                a.append(el("span", "file", file));
+                li.append(a);
+                ul.append(li);
+            }
+            sec.append(h2, ul);
+            main.append(sec);
+        }
+        document.getElementById("total").textContent = total + " samples";
+
+        const empty = el("p", "empty", "該当するサンプルがありません");
+        empty.hidden = true;
+        main.append(empty);
+
+        document.getElementById("search").addEventListener("input", (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            let any = false;
+            for (const sec of main.querySelectorAll("section")) {
+                let shown = 0;
+                for (const li of sec.querySelectorAll("li")) {
+                    const hit = !q || li.dataset.key.includes(q);
+                    li.hidden = !hit;
+                    if (hit) shown++;
+                }
+                sec.hidden = shown === 0;
+                if (shown) any = true;
+            }
+            empty.hidden = any;
+        });
+    </script>
 </body>
 
 </html>

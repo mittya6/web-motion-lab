@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSS scroll-state() — コンテナースクロール状態クエリー</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:       #09090f;
+  --surface:  #111118;
+  --surface2: #1a1a26;
+  --border:   rgba(255,255,255,.07);
+  --accent:   #7c6fff;
+  --accent2:  #ff6485;
+  --accent3:  #3ecf8e;
+  --text:     #ddddf0;
+  --dim:      #6666a0;
+  --r:        14px;
+}
+
+/* ── global ─────────────────────────────── */
+html {
+  container-type: scroll-state; /* scrolled demo */
+  scroll-behavior: smooth;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body { min-height: 100vh; }
+
+/* ── page fixed header (scrolled demo) ───── */
+.page-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .85rem 2rem;
+  background: rgba(9,9,15,.85);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  transition: translate .35s cubic-bezier(.4,0,.2,1);
+}
+
+.page-header .logo {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: 'Cascadia Code','Fira Code',monospace;
+}
+
+.page-header .note {
+  font-size: .75rem;
+  color: var(--dim);
+}
+
+/* scrolled: bottom → header slides away */
+@container scroll-state(scrolled: bottom) {
+  .page-header { translate: 0 -100%; }
+}
+
+/* ── layout ──────────────────────────────── */
+.main { padding-top: 56px; }
+
+.section {
+  min-height: 100vh;
+  padding: 5rem 2rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.badge {
+  display: inline-block;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: .25em .75em;
+  border-radius: 999px;
+  background: rgba(124,111,255,.15);
+  border: 1px solid rgba(124,111,255,.35);
+  color: #b0a6ff;
+}
+
+.section-heading {
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.section-sub {
+  font-size: .9rem;
+  color: var(--dim);
+  line-height: 1.8;
+  max-width: 620px;
+}
+
+.section-sub code {
+  font-family: 'Cascadia Code','Fira Code',monospace;
+  font-size: .82em;
+  background: rgba(124,111,255,.12);
+  color: #b0a6ff;
+  padding: .1em .4em;
+  border-radius: 4px;
+}
+
+.compat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  font-size: .7rem;
+}
+
+.compat span {
+  padding: .25em .7em;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.12);
+  color: var(--dim);
+}
+
+.compat .ok  { border-color: rgba(62,207,142,.4); color: var(--accent3); background: rgba(62,207,142,.06); }
+.compat .no  { border-color: rgba(255,100,133,.4); color: #ff9eb5;        background: rgba(255,100,133,.06); }
+
+.divider {
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  font-size: .82rem;
+  letter-spacing: .05em;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* ─────────────────────────────────────────
+   Demo 1 — stuck
+───────────────────────────────────────── */
+
+.sticky-demo-area {
+  height: 440px;
+  overflow-y: auto;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124,111,255,.3) transparent;
+}
+
+/* The sticky element itself is the container */
+.sticky-nav-wrap {
+  container-type: scroll-state;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.sticky-nav {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1.5rem;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition: background .3s, border-color .3s, box-shadow .3s, padding .3s;
+}
+
+.sticky-nav .s-logo {
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.sticky-nav .s-links {
+  display: flex;
+  gap: 1.25rem;
+  font-size: .82rem;
+  color: var(--dim);
+}
+
+.sticky-nav .s-pill {
+  margin-left: auto;
+  font-size: .68rem;
+  padding: .25em .75em;
+  border-radius: 999px;
+  background: rgba(124,111,255,.15);
+  border: 1px solid rgba(124,111,255,.3);
+  color: #b0a6ff;
+  opacity: 0;
+  scale: .85;
+  transition: opacity .35s, scale .35s;
+}
+
+/* When stuck to top → transform nav */
+@container scroll-state(stuck: top) {
+  .sticky-nav {
+    background: rgba(9,9,15,.9);
+    backdrop-filter: blur(14px);
+    border-bottom-color: rgba(124,111,255,.18);
+    box-shadow: 0 6px 24px rgba(0,0,0,.45);
+    padding-block: .55rem;
+  }
+  .sticky-nav .s-pill {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.sticky-hero {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.sticky-hero h3 { font-size: 1.3rem; margin-bottom: .4rem; }
+.sticky-hero p  { font-size: .85rem; color: var(--dim); }
+
+.content-blocks { padding: .5rem 1.5rem 1.5rem; }
+
+.content-block {
+  height: 70px;
+  border-radius: 8px;
+  margin-bottom: .75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  font-size: .8rem;
+  color: var(--dim);
+  counter-increment: block;
+}
+
+/* ─────────────────────────────────────────
+   Demo 2 — snapped
+───────────────────────────────────────── */
+
+.carousel {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.5rem .5rem 1.5rem 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124,111,255,.3) transparent;
+}
+
+/* Each card's WRAPPER is the scroll-state container */
+.snap-wrap {
+  container-type: scroll-state;
+  scroll-snap-align: center;
+  flex-shrink: 0;
+  width: min(300px, 78vw);
+}
+
+.snap-card {
+  width: 100%;
+  height: 240px;
+  border-radius: var(--r);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.08);
+  /* default: not snapped → shrink & dim */
+  scale: .84;
+  opacity: .45;
+  filter: saturate(.5);
+  transition: scale .45s cubic-bezier(.34,1.56,.64,1),
+              opacity .4s,
+              filter .4s,
+              box-shadow .4s;
+}
+
+/* snapped card → full size, vivid */
+@container scroll-state(snapped: inline) {
+  .snap-card {
+    scale: 1;
+    opacity: 1;
+    filter: saturate(1);
+    box-shadow: 0 24px 64px rgba(0,0,0,.5);
+  }
+}
+
+.snap-num {
+  position: absolute;
+  top: .9rem;
+  right: 1.2rem;
+  font-size: 2.8rem;
+  font-weight: 900;
+  opacity: .15;
+  line-height: 1;
+}
+
+.snap-body { position: relative; z-index: 1; }
+
+.snap-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: .25rem; }
+.snap-card p  { font-size: .78rem; opacity: .75; line-height: 1.5; }
+
+.c1 { background: linear-gradient(135deg,#6c63ff,#a99eff); }
+.c2 { background: linear-gradient(135deg,#ff6584,#ffabc0); }
+.c3 { background: linear-gradient(135deg,#0ba360,#3cba92); }
+.c4 { background: linear-gradient(135deg,#f7971e,#ffd200); color:#1a1000; }
+.c5 { background: linear-gradient(135deg,#4facfe,#00f2fe); color:#041218; }
+
+/* ─────────────────────────────────────────
+   Demo 3 — scrollable
+───────────────────────────────────────── */
+
+.scrollable-demo { display: flex; gap: 2rem; flex-wrap: wrap; }
+
+.scroll-box {
+  container-type: scroll-state;
+  height: 300px;
+  overflow-y: auto;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  width: min(380px, 100%);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124,111,255,.3) transparent;
+  position: relative;
+}
+
+/* sticky bar that appears when user can scroll back up */
+.scroll-up-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  max-height: 0;
+  overflow: hidden;
+  background: rgba(124,111,255,.14);
+  border-bottom: 1px solid transparent;
+  font-size: .76rem;
+  color: #b0a6ff;
+  text-align: center;
+  transition: max-height .35s, border-color .35s;
+  white-space: nowrap;
+}
+
+.scroll-up-bar span { display: block; padding: .5rem; }
+
+@container scroll-state(scrollable: top) {
+  .scroll-up-bar {
+    max-height: 38px;
+    border-bottom-color: rgba(124,111,255,.25);
+  }
+}
+
+.scroll-inner { padding: 1.25rem; }
+.scroll-inner p {
+  font-size: .85rem;
+  color: var(--dim);
+  line-height: 1.85;
+  margin-bottom: .9rem;
+}
+
+/* bottom gradient shows when can scroll down */
+.scroll-down-hint {
+  position: sticky;
+  bottom: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.scroll-down-hint::before {
+  content: '↓ まだ続きがあります';
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: .5rem;
+  font-size: .74rem;
+  height: 52px;
+  width: 100%;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(to bottom, transparent, rgba(17,17,24,.96));
+  color: rgba(124,111,255,.8);
+  opacity: 0;
+  transition: opacity .35s;
+}
+
+@container scroll-state(scrollable: bottom) {
+  .scroll-down-hint::before { opacity: 1; }
+}
+
+/* ─────────────────────────────────────────
+   Demo 4 — scrolled (page-level badge)
+───────────────────────────────────────── */
+
+.scrolled-card {
+  padding: 2rem;
+  background: var(--surface);
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.scrolled-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .45em 1em;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+  width: fit-content;
+  background: rgba(62,207,142,.1);
+  border: 1px solid rgba(62,207,142,.3);
+  color: var(--accent3);
+  transition: background .3s, border-color .3s, color .3s;
+}
+
+.scrolled-arrow {
+  font-size: 1rem;
+  transition: transform .35s;
+  display: inline-block;
+}
+
+@container scroll-state(scrolled: bottom) {
+  .scrolled-indicator {
+    background: rgba(255,100,133,.1);
+    border-color: rgba(255,100,133,.3);
+    color: #ff9eb5;
+  }
+  .scrolled-arrow { transform: rotate(180deg); }
+}
+
+.scrolled-card p {
+  font-size: .84rem;
+  color: var(--dim);
+  line-height: 1.75;
+}
+
+.scrolled-card code {
+  font-family: 'Cascadia Code','Fira Code',monospace;
+  font-size: .8em;
+  background: rgba(124,111,255,.1);
+  color: #b0a6ff;
+  padding: .1em .35em;
+  border-radius: 4px;
+}
+
+/* ─────────────────────────────────────────
+   bottom spacer
+───────────────────────────────────────── */
+.end-spacer { height: 30vh; }
+</style>
+</head>
+<body>
+
+<!-- Fixed header — hides on scroll-down via scrolled: bottom -->
+<header class="page-header">
+  <span class="logo">scroll-state()</span>
+  <span class="note">↓ 下スクロールでこのヘッダーが隠れます (Demo 04)</span>
+</header>
+
+<main class="main">
+
+  <!-- ===== Demo 01: stuck ===== -->
+  <section class="section">
+    <p class="badge">Demo 01</p>
+    <h2 class="section-heading">stuck</h2>
+    <p class="section-sub">
+      <code>container-type: scroll-state</code> を付けた <code>position: sticky</code> 要素が画面上端に貼り付くと
+      <code>@container scroll-state(stuck: top)</code> が有効になります。
+      ナビバーの背景・影・ピルバッジがCSSだけで切り替わります。
+    </p>
+    <div class="compat">
+      <span class="ok">Chrome 133+</span>
+      <span class="ok">Edge 133+</span>
+      <span class="no">Firefox 未対応</span>
+      <span class="no">Safari 未対応</span>
+    </div>
+
+    <div class="sticky-demo-area">
+      <div class="sticky-nav-wrap">
+        <nav class="sticky-nav">
+          <span class="s-logo">MySite</span>
+          <span class="s-links">
+            <a href="#">Home</a>
+            <a href="#">About</a>
+            <a href="#">Works</a>
+          </span>
+          <span class="s-pill">FIXED</span>
+        </nav>
+      </div>
+
+      <div class="sticky-hero">
+        <h3>スクロールしてみてください</h3>
+        <p>ナビバーが固定されると背景・影・バッジが変化します</p>
+      </div>
+
+      <div class="content-blocks">
+        <div class="content-block">Section A</div>
+        <div class="content-block">Section B</div>
+        <div class="content-block">Section C</div>
+        <div class="content-block">Section D</div>
+        <div class="content-block">Section E</div>
+        <div class="content-block">Section F</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider">— scroll down —</div>
+
+  <!-- ===== Demo 02: snapped ===== -->
+  <section class="section">
+    <p class="badge">Demo 02</p>
+    <h2 class="section-heading">snapped</h2>
+    <p class="section-sub">
+      <code>scroll-snap-type: x mandatory</code> のカルーセルで、
+      各カードのラッパーに <code>container-type: scroll-state</code> を付けることで
+      スナップ中かどうかを <code>@container scroll-state(snapped: inline)</code> で検知します。
+      スナップされていないカードは縮小・暗転します。
+    </p>
+    <div class="compat">
+      <span class="ok">Chrome 133+</span>
+      <span class="ok">Edge 133+</span>
+      <span class="no">Firefox 未対応</span>
+    </div>
+
+    <div class="carousel">
+      <div class="snap-wrap">
+        <div class="snap-card c1">
+          <span class="snap-num">01</span>
+          <div class="snap-body">
+            <h3>Design System</h3>
+            <p>スナップされると拡大・鮮明になります</p>
+          </div>
+        </div>
+      </div>
+      <div class="snap-wrap">
+        <div class="snap-card c2">
+          <span class="snap-num">02</span>
+          <div class="snap-body">
+            <h3>Animation</h3>
+            <p>CSSのみで状態を検知してスタイル変更</p>
+          </div>
+        </div>
+      </div>
+      <div class="snap-wrap">
+        <div class="snap-card c3">
+          <span class="snap-num">03</span>
+          <div class="snap-body">
+            <h3>Performance</h3>
+            <p>JavaScript ゼロ、メインスレッドに優しい</p>
+          </div>
+        </div>
+      </div>
+      <div class="snap-wrap">
+        <div class="snap-card c4">
+          <span class="snap-num">04</span>
+          <div class="snap-body">
+            <h3>Responsive</h3>
+            <p>コンテナークエリーとの親和性が高い</p>
+          </div>
+        </div>
+      </div>
+      <div class="snap-wrap">
+        <div class="snap-card c5">
+          <span class="snap-num">05</span>
+          <div class="snap-body">
+            <h3>Future CSS</h3>
+            <p>次世代CSS機能でUIを宣言的に記述</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider">— scroll down —</div>
+
+  <!-- ===== Demo 03: scrollable ===== -->
+  <section class="section">
+    <p class="badge">Demo 03</p>
+    <h2 class="section-heading">scrollable</h2>
+    <p class="section-sub">
+      <code>overflow: auto</code> なコンテナーが上下方向にスクロール可能かを
+      <code>@container scroll-state(scrollable: top/bottom)</code> で検知します。
+      スクロール上端・下端への「まだ続きがある」ヒントをCSSだけで表示・非表示します。
+    </p>
+    <div class="compat">
+      <span class="ok">Chrome 133+</span>
+      <span class="ok">Edge 133+</span>
+      <span class="no">Firefox 未対応</span>
+    </div>
+
+    <div class="scrollable-demo">
+      <div class="scroll-box">
+        <div class="scroll-up-bar"><span>↑ 上へスクロールできます</span></div>
+        <div class="scroll-inner">
+          <p>ここをスクロールしてみてください。上下のスクロール可能状態に応じてヒントが表示されます。</p>
+          <p>これまでJavaScriptの<code>scroll</code>イベントで実装していたUIが、CSSのみで実現できるようになります。パフォーマンス面でも有利で、スロットリングや<code>IntersectionObserver</code>の設定が不要になります。</p>
+          <p>対応ブラウザはChrome/Edge 133以上（2025年2月時点）。SafariやFirefoxはまだ未対応ですが、将来的な普及が期待されます。</p>
+          <p>実用例としては、スクロール可能なリストの端を示すグラデーション、ヘルプテキストの表示・非表示などがあります。</p>
+          <p>最後の段落です。ここまで到達すると、上バーが表示され下のグラデーションが消えます。</p>
+        </div>
+        <div class="scroll-down-hint"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider">— scroll down —</div>
+
+  <!-- ===== Demo 04: scrolled ===== -->
+  <section class="section">
+    <p class="badge">Demo 04</p>
+    <h2 class="section-heading">scrolled</h2>
+    <p class="section-sub">
+      <code>html</code> 要素に <code>container-type: scroll-state</code> を設定すると、
+      <code>@container scroll-state(scrolled: bottom)</code> でページを下方向にスクロール中かを検知できます。
+      このページ最上部の固定ヘッダーとこのバッジが実例です。
+    </p>
+    <div class="compat">
+      <span class="ok">Chrome 144+</span>
+      <span class="ok">Edge 144+</span>
+      <span class="no">Firefox 未対応</span>
+      <span class="no">Safari 未対応</span>
+    </div>
+
+    <div class="scrolled-card">
+      <div class="scrolled-indicator">
+        <span class="scrolled-arrow">↑</span>
+        <span>上方向にスクロール中</span>
+      </div>
+      <p>
+        ページを下にスクロールするとバッジが赤に変わり矢印が反転します。
+        固定ヘッダーも <code>translate: 0 -100%</code> で画面外へ退場します。
+      </p>
+      <p>
+        <code>scrolled: bottom</code> は直近のスクロール方向が「下」のときにマッチします。
+        上にスクロールすれば即座に解除され、ヘッダーが戻ります。
+        JavaScriptは一切不要です。
+      </p>
+    </div>
+  </section>
+
+  <div class="end-spacer"></div>
+</main>
+
+</body>
+</html>

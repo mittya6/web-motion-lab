@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "3D_HTMLInCanvasBookFlip.html"
+        ],
+        "createdAt": "2026-12-04T13:44:27.753Z",
+        "reason": "Remaining hits are ruby furigana (rt at 0.5em), standard Japanese typesetting convention, not UI text"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "3D_HTMLInCanvasBookFlip.html"
+        ],
+        "createdAt": "2026-12-04T13:44:36.694Z",
+        "reason": "Plan A (night observatory), chosen by the user, specifies an amber glow on the instrument clock readout; other glows were removed"
+      }
+    ]
+  }
+}
