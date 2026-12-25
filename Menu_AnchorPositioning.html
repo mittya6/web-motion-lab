@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSS Anchor Positioning — メニュー・ツールチップをCSSで配置</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #f6f5f2;
+            --surface: #ffffff;
+            --ink: #1d1d1f;
+            --muted: #6b6b70;
+            --line: #e4e2dc;
+            --accent: #3d5afe;
+            --accent-soft: #e8ecff;
+            --pop: #1d1d1f;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 40px 24px 80px;
+        }
+
+        .wrap { max-width: 1100px; margin: 0 auto; }
+
+        header { margin-bottom: 28px; }
+        header h1 { font-size: 1.6rem; letter-spacing: .02em; }
+        header p { color: var(--muted); margin-top: 6px; }
+        header a { color: var(--accent); }
+
+        .support {
+            margin-top: 14px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: .9rem;
+            background: #fff4e5;
+            border: 1px solid #f3d19e;
+            display: none;
+        }
+        .support.show { display: block; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+            gap: 20px;
+        }
+
+        section {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        section.wide { grid-column: 1 / -1; }
+
+        section h2 { font-size: 1.05rem; }
+        section h2 span {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-right: 8px;
+            vertical-align: 2px;
+        }
+        section > p { font-size: .88rem; color: var(--muted); }
+
+        pre {
+            background: #1d1d1f;
+            color: #e8e8ea;
+            font-size: .78rem;
+            line-height: 1.55;
+            border-radius: 10px;
+            padding: 12px 14px;
+            overflow-x: auto;
+        }
+        pre b { color: #9fb0ff; font-weight: 600; }
+
+        .stage {
+            position: relative;
+            min-height: 220px;
+            border-radius: 10px;
+            background:
+                linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 20px 20px,
+                linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 20px 20px,
+                #fbfaf8;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+        }
+
+        .btn {
+            font: inherit;
+            font-size: .9rem;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--ink);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background .2s, border-color .2s;
+        }
+        .btn:hover { border-color: var(--accent); }
+        .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* ============ 1. position-area ============ */
+        .area-anchor {
+            anchor-name: --area-anchor;
+            width: 76px;
+            height: 50px;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: .8rem;
+            font-weight: 600;
+        }
+        .area-target {
+            position: absolute;
+            position-anchor: --area-anchor;
+            position-area: top right;
+            background: color-mix(in srgb, #ff6d3a 22%, transparent);
+            border: 2px dashed #ff6d3a;
+            border-radius: 6px;
+            color: #b2401a;
+            font-size: .72rem;
+            font-weight: 600;
+            padding: 4px 6px;
+            display: grid;
+            place-items: center;
+            /* span 系の値で領域いっぱいに広がる様子を見せる */
+            justify-self: stretch;
+            align-self: stretch;
+            transition: all .25s;
+        }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip {
+            font: inherit;
+            font-size: .76rem;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            cursor: pointer;
+        }
+        .chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* ============ 2. anchor() バッジ ============ */
+        .badge-row { display: flex; gap: 40px; }
+        .bell {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            font-size: 1.5rem;
+            display: grid;
+            place-items: center;
+        }
+        .bell.a { anchor-name: --bell-a; }
+        .bell.b { anchor-name: --bell-b; }
+        .badge {
+            position: absolute;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #e5384f;
+            color: #fff;
+            font-size: .72rem;
+            font-weight: 700;
+            display: grid;
+            place-items: center;
+            border: 2px solid #fff;
+            animation: pulse 1.8s ease-in-out infinite;
+        }
+        /* anchor() で角に重ねる */
+        .badge.a {
+            position-anchor: --bell-a;
+            top: calc(anchor(top) - 9px);
+            left: calc(anchor(right) - 13px);
+        }
+        /* 比較用：position-area では角の外側に置かれる */
+        .badge.b {
+            position-anchor: --bell-b;
+            position-area: top right;
+        }
+        .caption { font-size: .72rem; color: var(--muted); text-align: center; margin-top: 6px; }
+        @keyframes pulse { 50% { transform: scale(1.12); } }
+
+        /* ============ 3. Popover メニュー（暗黙のアンカー） ============ */
+        .menu {
+            /* popovertarget で開くと押したボタンが暗黙のアンカーになる */
+            position-area: bottom span-right;
+            position-try-fallbacks: flip-y;
+            margin: 6px 0 0;
+            inset: auto;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 6px;
+            min-width: 180px;
+            background: var(--surface);
+            box-shadow: 0 12px 30px rgb(0 0 0 / .12);
+            opacity: 0;
+            translate: 0 -6px;
+            transition: opacity .2s, translate .2s, overlay .2s allow-discrete, display .2s allow-discrete;
+        }
+        .menu:popover-open { opacity: 1; translate: 0 0; }
+        @starting-style { .menu:popover-open { opacity: 0; translate: 0 -6px; } }
+        .menu button {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            font: inherit;
+            font-size: .88rem;
+            text-align: left;
+            border: 0;
+            background: none;
+            padding: 8px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .menu button:hover { background: var(--accent-soft); }
+        .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+        .menu .danger { color: #d32f45; }
+
+        /* ============ 4. ツールチップ（showPopover({ source })） ============ */
+        .tip-row { display: flex; gap: 12px; }
+        .tip {
+            position-area: top;
+            position-try-fallbacks: flip-y;
+            margin: 0 0 8px;
+            inset: auto;
+            border: 0;
+            background: var(--pop);
+            color: #fff;
+            font-size: .78rem;
+            padding: 6px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity .15s, overlay .15s allow-discrete, display .15s allow-discrete;
+        }
+        .tip:popover-open { opacity: 1; }
+        @starting-style { .tip:popover-open { opacity: 0; } }
+
+        /* ============ 5. position-try-fallbacks（ドラッグ） ============ */
+        .drag-stage { min-height: 300px; place-items: start; touch-action: none; }
+        .drag-anchor {
+            anchor-name: --drag;
+            position: absolute;
+            left: calc(50% - 32px);
+            top: calc(50% - 22px);
+            width: 64px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #fff;
+            font-size: .75rem;
+            font-weight: 600;
+            display: grid;
+            place-items: center;
+            cursor: grab;
+            user-select: none;
+            z-index: 1;
+        }
+        .drag-anchor:active { cursor: grabbing; }
+        .drag-target {
+            position: absolute;
+            position-anchor: --drag;
+            position-area: top right;
+            /* 上下反転 → 左右反転 → 両方 の順に試す */
+            position-try-fallbacks: flip-y, flip-x, flip-y flip-x;
+            margin: 8px;
+            width: 140px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--pop);
+            color: #fff;
+            font-size: .75rem;
+            line-height: 1.4;
+        }
+
+        /* ============ 6. anchor-size() ドロップダウン ============ */
+        .dd-controls { display: flex; align-items: center; gap: 10px; font-size: .82rem; color: var(--muted); }
+        .dd-controls input { flex: 1; accent-color: var(--accent); }
+        .dd-trigger {
+            width: 220px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+        }
+        .dd-trigger::after { content: "▾"; color: var(--muted); }
+        .dd-list {
+            position-area: bottom;
+            position-try-fallbacks: flip-y;
+            width: anchor-size(width);   /* ボタンと同じ幅 */
+            box-sizing: border-box;
+            margin: 4px 0;
+            inset: auto;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 4px;
+            background: var(--surface);
+            box-shadow: 0 10px 24px rgb(0 0 0 / .1);
+        }
+        .dd-list button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            font: inherit;
+            font-size: .86rem;
+            border: 0;
+            background: none;
+            padding: 7px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .dd-list button:hover { background: var(--accent-soft); }
+
+        /* ============ 7. position-try-order ============ */
+        .order-stage { min-height: 260px; }
+        .order-scroll {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+        }
+        .order-anchor {
+            anchor-name: --order;
+            position: absolute;
+            left: 50%;
+            translate: -50% 0;
+            top: 30%;
+        }
+        .order-target {
+            position: absolute;
+            position-anchor: --order;
+            position-area: bottom;
+            position-try-fallbacks: flip-y;
+            position-try-order: most-height;
+            margin: 6px 0;
+            width: 200px;
+            border-radius: 8px;
+            background: var(--pop);
+            color: #fff;
+            font-size: .75rem;
+            padding: 8px 10px;
+            /* 空いている高さいっぱいまで使える */
+            max-height: 100%;
+            overflow: auto;
+        }
+        .order-target li { list-style: none; padding: 3px 0; border-bottom: 1px solid rgb(255 255 255 / .12); }
+
+        /* ============ 8. position-visibility ============ */
+        .vis-wrap { position: relative; }
+        .vis-scroll {
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fbfaf8;
+            padding: 80px 20px 260px;
+        }
+        .vis-scroll .row { display: flex; justify-content: space-around; }
+        .vis-a { anchor-name: --vis-a; }
+        .vis-b { anchor-name: --vis-b; }
+        .vis-label {
+            position: absolute;
+            position-area: top;
+            margin-bottom: 6px;
+            background: var(--pop);
+            color: #fff;
+            font-size: .72rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .vis-label.a { position-anchor: --vis-a; }                       /* 既定値：アンカーが隠れたら隠れる */
+        .vis-label.b { position-anchor: --vis-b; position-visibility: always; background: #e5384f; }
+
+        footer { margin-top: 32px; font-size: .82rem; color: var(--muted); text-align: center; }
+        footer a { color: var(--accent); }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <h1>CSS Anchor Positioning</h1>
+            <p>要素を別の要素（アンカー）に紐づけて配置する。メニュー・ツールチップ・バッジを JavaScript の座標計算なしで置くサンプル集。<br>
+                参考：<a href="https://k8o.me/blog/anchor-positioning" target="_blank" rel="noopener">Anchor PositioningでメニューやツールチップをCSSだけで配置する</a></p>
+            <div class="support" id="support">⚠ このブラウザは Anchor Positioning に対応していないようです。最新の Chrome / Edge / Safari / Firefox でご覧ください。</div>
+        </header>
+
+        <div class="grid">
+
+            <!-- 1. position-area -->
+            <section class="wide">
+                <h2><span>01</span>position-area — 3×3 のマス目で配置</h2>
+                <p>アンカーを中心にした 3×3 のマス目のどこに置くかを指定。<code>span-*</code> を使うと隣のマスまで広がる。値をクリックして切り替え。</p>
+                <div class="chips" id="areaChips"></div>
+                <div class="stage" style="min-height:260px">
+                    <div class="area-anchor">anchor</div>
+                    <div class="area-target" id="areaTarget">top right</div>
+                </div>
+                <pre id="areaCode"></pre>
+            </section>
+
+            <!-- 2. anchor() -->
+            <section>
+                <h2><span>02</span>anchor() — 通知バッジ</h2>
+                <p><code>anchor(top)</code> や <code>anchor(right)</code> でアンカーの辺の位置を取り、<code>calc()</code> で角に重ねる。右は比較用の <code>position-area: top right</code>。</p>
+                <div class="stage">
+                    <div class="badge-row">
+                        <div>
+                            <div class="bell a">🔔</div>
+                            <div class="caption">anchor()</div>
+                        </div>
+                        <div>
+                            <div class="bell b">🔔</div>
+                            <div class="caption">position-area</div>
+                        </div>
+                    </div>
+                    <div class="badge a">3</div>
+                    <div class="badge b">3</div>
+                </div>
+<pre>.bell  { <b>anchor-name</b>: --bell; }
+.badge {
+  position: absolute;
+  <b>position-anchor</b>: --bell;
+  top:  calc(<b>anchor(top)</b> - 9px);
+  left: calc(<b>anchor(right)</b> - 13px);
+}</pre>
+            </section>
+
+            <!-- 3. popover menu -->
+            <section>
+                <h2><span>03</span>Popover メニュー — 暗黙のアンカー</h2>
+                <p><code>popovertarget</code> で開いたポップオーバーは、押したボタンが自動でアンカーになる。<code>anchor-name</code> も JS も不要。</p>
+                <div class="stage">
+                    <button class="btn primary" popovertarget="menu">⋯ アクション</button>
+                    <div class="menu" id="menu" popover>
+                        <button>✏️ 編集</button>
+                        <button>📄 複製</button>
+                        <button>🔗 リンクをコピー</button>
+                        <hr>
+                        <button class="danger">🗑 削除</button>
+                    </div>
+                </div>
+<pre>&lt;button <b>popovertarget</b>="menu"&gt;…&lt;/button&gt;
+&lt;div id="menu" popover&gt;…&lt;/div&gt;
+
+#menu {
+  <b>position-area</b>: bottom span-right;
+  <b>position-try-fallbacks</b>: flip-y;
+}</pre>
+            </section>
+
+            <!-- 4. tooltip -->
+            <section>
+                <h2><span>04</span>ツールチップ — showPopover({ source })</h2>
+                <p>JS から開くときは <code>source</code> にボタンを渡すとそれがアンカーになる。ホバー／フォーカスで表示。</p>
+                <div class="stage">
+                    <div class="tip-row">
+                        <button class="btn" data-tip="太字にする (Ctrl+B)"><b>B</b></button>
+                        <button class="btn" data-tip="斜体にする (Ctrl+I)"><i>I</i></button>
+                        <button class="btn" data-tip="下線を引く (Ctrl+U)"><u>U</u></button>
+                        <button class="btn" data-tip="リンクを挿入 (Ctrl+K)">🔗</button>
+                    </div>
+                    <div class="tip" id="tip" popover="manual"></div>
+                </div>
+<pre>#tip {
+  <b>position-area</b>: top;
+  <b>position-try-fallbacks</b>: flip-y;
+}
+tip.<b>showPopover({ source: button })</b>;</pre>
+            </section>
+
+            <!-- 5. fallbacks -->
+            <section>
+                <h2><span>05</span>position-try-fallbacks — はみ出したら反転</h2>
+                <p>青いボックスをドラッグして端に寄せてみる。はみ出すと <code>flip-y</code> → <code>flip-x</code> → 両方 の順に候補が試される。</p>
+                <div class="stage drag-stage" id="dragStage">
+                    <div class="drag-anchor" id="dragAnchor">drag me</div>
+                    <div class="drag-target">はみ出しそうになると自動で反対側へ回り込みます</div>
+                </div>
+<pre>.target {
+  <b>position-area</b>: top right;
+  <b>position-try-fallbacks</b>:
+    flip-y, flip-x, flip-y flip-x;
+}</pre>
+            </section>
+
+            <!-- 6. anchor-size -->
+            <section>
+                <h2><span>06</span>anchor-size() — ボタンと同じ幅</h2>
+                <p>ドロップダウンの幅を <code>anchor-size(width)</code> でボタンに揃える。スライダーでボタン幅を変えて開いてみる。</p>
+                <div class="dd-controls">幅 <input type="range" min="140" max="300" value="220" id="ddWidth"><output id="ddOut">220px</output></div>
+                <div class="stage">
+                    <button class="btn dd-trigger" id="ddTrigger" popovertarget="ddList"><span id="ddValue">フルーツを選択</span></button>
+                    <div class="dd-list" id="ddList" popover>
+                        <button>🍎 りんご</button>
+                        <button>🍊 みかん</button>
+                        <button>🍇 ぶどう</button>
+                        <button>🍑 もも</button>
+                    </div>
+                </div>
+<pre>#list {
+  <b>width</b>: <b>anchor-size(width)</b>;
+  box-sizing: border-box;
+}</pre>
+            </section>
+
+            <!-- 7. position-try-order -->
+            <section>
+                <h2><span>07</span>position-try-order — 広いほうへ出す</h2>
+                <p><code>most-height</code> を指定すると、上下のうち空きが大きいほうを先に選ぶ。スライダーでボタンの位置を動かす。</p>
+                <div class="dd-controls">位置 <input type="range" min="8" max="82" value="30" id="orderPos"></div>
+                <div class="stage order-stage">
+                    <div class="order-scroll">
+                        <button class="btn order-anchor" id="orderAnchor">履歴</button>
+                        <ul class="order-target">
+                            <li>12/25 10:02 ログイン</li>
+                            <li>12/24 22:41 設定を変更</li>
+                            <li>12/24 18:13 ファイル共有</li>
+                            <li>12/23 09:30 パスワード更新</li>
+                            <li>12/22 15:55 ログイン</li>
+                            <li>12/21 11:08 プロフィール編集</li>
+                        </ul>
+                    </div>
+                </div>
+<pre>.target {
+  <b>position-area</b>: bottom;
+  <b>position-try-fallbacks</b>: flip-y;
+  <b>position-try-order</b>: most-height;
+}</pre>
+            </section>
+
+            <!-- 8. position-visibility -->
+            <section>
+                <h2><span>08</span>position-visibility — アンカーが隠れたら</h2>
+                <p>枠内をスクロール。既定値（黒）はアンカーが見えなくなると一緒に隠れ、<code>always</code>（赤）は表示されたまま残る。</p>
+                <div class="vis-wrap">
+                    <div class="vis-scroll">
+                        <div class="row">
+                            <button class="btn vis-a">既定値</button>
+                            <button class="btn vis-b">always</button>
+                        </div>
+                    </div>
+                    <div class="vis-label a">anchor-visible</div>
+                    <div class="vis-label b">always</div>
+                </div>
+<pre>.label-a { /* 既定値 */ }
+.label-b { <b>position-visibility</b>: always; }</pre>
+            </section>
+
+        </div>
+
+        <footer><a href="index.html">← サンプル一覧へ戻る</a></footer>
+    </div>
+
+    <script>
+        // 非対応ブラウザに注意を表示
+        if (!CSS.supports("anchor-name: --a")) {
+            document.getElementById("support").classList.add("show");
+        }
+
+        // 01: position-area の切り替え
+        const areas = [
+            "top", "bottom", "left", "right",
+            "top left", "top right", "bottom left", "bottom right",
+            "top span-right", "bottom span-left", "left span-all", "span-all top",
+            "center", "block-end span-inline-end",
+        ];
+        const areaChips = document.getElementById("areaChips");
+        const areaTarget = document.getElementById("areaTarget");
+        const areaCode = document.getElementById("areaCode");
+        const setArea = (value) => {
+            areaTarget.style.positionArea = value;
+            areaTarget.textContent = value;
+            areaCode.innerHTML = `.target {\n  position: absolute;\n  <b>position-anchor</b>: --anchor;\n  <b>position-area</b>: ${value};\n}`;
+            areaChips.querySelectorAll(".chip").forEach((c) =>
+                c.setAttribute("aria-pressed", c.textContent === value));
+        };
+        areas.forEach((value) => {
+            const chip = document.createElement("button");
+            chip.className = "chip";
+            chip.textContent = value;
+            chip.addEventListener("click", () => setArea(value));
+            areaChips.append(chip);
+        });
+        setArea("top right");
+
+        // 04: ツールチップ
+        const tip = document.getElementById("tip");
+        document.querySelectorAll("[data-tip]").forEach((button) => {
+            const show = () => {
+                tip.textContent = button.dataset.tip;
+                if (tip.matches(":popover-open")) tip.hidePopover();
+                tip.showPopover({ source: button });
+            };
+            const hide = () => tip.matches(":popover-open") && tip.hidePopover();
+            button.addEventListener("mouseenter", show);
+            button.addEventListener("focus", show);
+            button.addEventListener("mouseleave", hide);
+            button.addEventListener("blur", hide);
+        });
+
+        // 05: アンカーのドラッグ
+        const stage = document.getElementById("dragStage");
+        const anchor = document.getElementById("dragAnchor");
+        anchor.addEventListener("pointerdown", (e) => {
+            anchor.setPointerCapture(e.pointerId);
+            const rect = stage.getBoundingClientRect();
+            const offX = e.clientX - anchor.getBoundingClientRect().left;
+            const offY = e.clientY - anchor.getBoundingClientRect().top;
+            const move = (ev) => {
+                const x = Math.min(Math.max(ev.clientX - rect.left - offX, 0), rect.width - anchor.offsetWidth);
+                const y = Math.min(Math.max(ev.clientY - rect.top - offY, 0), rect.height - anchor.offsetHeight);
+                anchor.style.left = x + "px";
+                anchor.style.top = y + "px";
+            };
+            const up = () => {
+                anchor.removeEventListener("pointermove", move);
+                anchor.removeEventListener("pointerup", up);
+            };
+            anchor.addEventListener("pointermove", move);
+            anchor.addEventListener("pointerup", up);
+        });
+
+        // 06: ドロップダウン
+        const ddTrigger = document.getElementById("ddTrigger");
+        const ddWidth = document.getElementById("ddWidth");
+        const ddList = document.getElementById("ddList");
+        ddWidth.addEventListener("input", () => {
+            ddTrigger.style.width = ddWidth.value + "px";
+            document.getElementById("ddOut").textContent = ddWidth.value + "px";
+        });
+        ddList.querySelectorAll("button").forEach((b) =>
+            b.addEventListener("click", () => {
+                document.getElementById("ddValue").textContent = b.textContent;
+                ddList.hidePopover();
+            }));
+
+        // 07: アンカーの位置
+        const orderPos = document.getElementById("orderPos");
+        orderPos.addEventListener("input", () => {
+            document.getElementById("orderAnchor").style.top = orderPos.value + "%";
+        });
+    </script>
+</body>
+
+</html>
