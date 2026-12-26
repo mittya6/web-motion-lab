@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Animations API — CSSでは書きにくいアニメーション</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #f6f5f2;
+            --surface: #ffffff;
+            --ink: #1d1d1f;
+            --muted: #6b6b70;
+            --line: #e4e2dc;
+            --accent: #3d5afe;
+            --accent-soft: #e8ecff;
+            --warm: #ff6d3a;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 40px 24px 80px;
+        }
+
+        .wrap { max-width: 1100px; margin: 0 auto; }
+
+        header { margin-bottom: 28px; }
+        header h1 { font-size: 1.6rem; letter-spacing: .02em; }
+        header p { color: var(--muted); margin-top: 6px; }
+        header a { color: var(--accent); }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+            gap: 20px;
+        }
+
+        section {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+        section.wide { grid-column: 1 / -1; }
+        section h2 { font-size: 1.05rem; }
+        section h2 span {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-right: 8px;
+            vertical-align: 2px;
+        }
+        section > p { font-size: .88rem; color: var(--muted); }
+
+        pre {
+            background: #1d1d1f;
+            color: #e8e8ea;
+            font-size: .78rem;
+            line-height: 1.55;
+            border-radius: 10px;
+            padding: 12px 14px;
+            overflow-x: auto;
+            margin-top: auto;
+        }
+        pre b { color: #9fb0ff; font-weight: 600; }
+
+        .stage {
+            position: relative;
+            height: 200px;
+            border-radius: 10px;
+            background: #fbfaf8;
+            border: 1px solid var(--line);
+            overflow: hidden;
+        }
+        .stage.center { display: grid; place-items: center; }
+
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; }
+        .controls label { display: flex; align-items: center; gap: 8px; }
+        .controls label.grow { flex: 1 1 220px; }
+        input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
+
+        .btn, select {
+            font: inherit;
+            font-size: .85rem;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--ink);
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn:hover { border-color: var(--accent); }
+        .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+        :is(.btn, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .box { width: 48px; height: 48px; border-radius: 10px; background: var(--accent); }
+
+        .status { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); }
+
+        /* 1. shake */
+        #shakeBox { width: 96px; height: 64px; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: .85rem; }
+
+        /* 2. クリック位置へ移動 */
+        #moveStage { cursor: crosshair; }
+        #moveStage .hint { position: absolute; right: 12px; bottom: 8px; font-size: .78rem; color: var(--muted); pointer-events: none; }
+        #moveBox { position: absolute; left: 0; top: 0; translate: 24px 24px; pointer-events: none; }
+
+        /* 3. composite */
+        .track { position: relative; height: 48px; margin: 6px 16px 12px; }
+        .track::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 2px dashed var(--line); }
+        .track .box { position: absolute; left: 0; }
+        .track-label { font-size: .78rem; color: var(--muted); padding: 12px 16px 0; }
+        .replace .box { background: var(--warm); }
+
+        /* 4. 再生コントロール */
+        #playBox { position: absolute; top: 76px; left: 24px; }
+
+        /* 5. トースト */
+        #toast {
+            position: absolute;
+            left: 50%;
+            bottom: 24px;
+            width: 240px;
+            margin-left: -120px;
+            background: var(--ink);
+            color: #fff;
+            font-size: .88rem;
+            border-radius: 10px;
+            padding: 12px 16px;
+            overflow: hidden;
+            visibility: hidden;
+        }
+        #toastBar { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: #9fb0ff; transform-origin: left; }
+
+        /* 6. getAnimations（こちらはCSSアニメーション） */
+        .bars { display: flex; align-items: center; gap: 10px; height: 100px; }
+        .bars i { width: 14px; height: 100%; border-radius: 7px; background: var(--accent); animation: bar-wave 1s ease-in-out infinite alternate; }
+        .bars i:nth-child(2) { animation-delay: -.2s; }
+        .bars i:nth-child(3) { animation-delay: -.4s; }
+        .bars i:nth-child(4) { animation-delay: -.6s; }
+        .bars i:nth-child(5) { animation-delay: -.8s; }
+        @keyframes bar-wave { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+
+        /* 7. FLIP */
+        #flip {
+            position: relative; /* offsetLeft / offsetTop の基準 */
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 10px;
+            height: 330px;
+            padding: 14px;
+            max-width: 100%;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fbfaf8;
+        }
+        #flip div {
+            height: 52px;
+            display: grid;
+            place-items: center;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <h1>Web Animations API</h1>
+            <p><code>element.animate()</code> で、CSSだけでは書きにくいアニメーションをJavaScriptから作って操作するサンプル。</p>
+            <p>参考: <a href="https://zenn.dev/omu_tryangle/articles/b5817393592229">CSS では書きにくいアニメーションを Web Animations API で書く（Zenn）</a></p>
+        </header>
+
+        <div class="grid">
+            <section>
+                <h2><span>1</span>何度でも最初から再生</h2>
+                <p>呼ぶたびに新しいアニメーションが始まるので、classの付け直しが要りません。連打しても毎回揺れます。</p>
+                <div class="stage center"><div class="box" id="shakeBox">BOX</div></div>
+                <div class="controls"><button class="btn primary" id="shakeBtn">揺らす</button></div>
+<pre>box.<b>animate</b>(
+  { translate: ['0', '-8px', '8px', '-8px', '8px', '0'] },
+  { duration: 350, easing: 'ease-in-out' }
+);</pre>
+            </section>
+
+            <section>
+                <h2><span>2</span>計算した値で動かす</h2>
+                <p>クリックした座標をそのままキーフレームに渡します。最終位置は先に <code>style</code> へ入れるので、<code>fill: 'forwards'</code> は不要です。</p>
+                <div class="stage" id="moveStage">
+                    <div class="box" id="moveBox"></div>
+                    <span class="hint">枠内をクリック</span>
+                </div>
+<pre>const from = getComputedStyle(box).translate; // 移動中なら途中の位置
+box.style.translate = to;                     // 最終値を先に確定
+box.<b>animate</b>({ translate: [from, to] },
+  { duration: 500, easing: 'ease-out' });</pre>
+            </section>
+
+            <section>
+                <h2><span>3</span>アニメーションを足し合わせる</h2>
+                <p>ボタンを連打して比べてください。<code>composite: 'add'</code> は移動中の分も足されるため、位置が飛びません。</p>
+                <div class="stage" id="compositeStage">
+                    <div class="track-label">composite: 'add'</div>
+                    <div class="track"><div class="box" data-composite="add"></div></div>
+                    <div class="track-label">composite: 'replace'（既定値）</div>
+                    <div class="track replace"><div class="box" data-composite="replace"></div></div>
+                </div>
+                <div class="controls"><button class="btn primary" id="compositeBtn">次へ進める（連打）</button></div>
+<pre>box.style.left = next; // 先に移動先へ置く
+box.<b>animate</b>(
+  { transform: [`translateX(${-dx}px)`, 'translateX(0)'] },
+  { duration: 600, easing: 'ease-in-out', <b>composite: 'add'</b> }
+);</pre>
+            </section>
+
+            <section>
+                <h2><span>4</span>再生を制御する</h2>
+                <p><code>animate()</code> が返す <code>Animation</code> で、一時停止・逆再生・シーク・速度変更ができます。</p>
+                <div class="stage"><div class="box" id="playBox"></div></div>
+                <div class="controls">
+                    <button class="btn primary" data-act="play">play</button>
+                    <button class="btn" data-act="pause">pause</button>
+                    <button class="btn" data-act="reverse">reverse</button>
+                    <button class="btn" data-act="finish">finish</button>
+                    <button class="btn" data-act="cancel">cancel</button>
+                    <label>速度
+                        <select id="rate">
+                            <option value="0.5">0.5x</option>
+                            <option value="1" selected>1x</option>
+                            <option value="2">2x</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="controls">
+                    <label class="grow">位置 <input type="range" id="seek" min="0" max="3000" value="0"></label>
+                </div>
+                <div class="status" id="playStatus"></div>
+<pre>const anim = box.animate(keyframes, { duration: 3000, fill: 'both' });
+anim.<b>pause</b>();  anim.<b>reverse</b>();
+anim.<b>currentTime</b> = 1500;       // 好きな位置へシーク
+anim.<b>updatePlaybackRate</b>(2);     // 途中で速度を変える</pre>
+            </section>
+
+            <section>
+                <h2><span>5</span>終わったら次の処理へ</h2>
+                <p><code>finished</code> はPromiseなので、表示 → 2秒待つ → 非表示を順に書けます。トーストにマウスを載せると待ち時間が止まります。</p>
+                <div class="stage">
+                    <div id="toast" role="status"><span id="toastText"></span><div id="toastBar"></div></div>
+                </div>
+                <div class="controls"><button class="btn primary" id="toastBtn">保存する</button></div>
+<pre>try {
+  await toast.animate(show, 250).<b>finished</b>;
+  await bar.animate(shrink, 2000).<b>finished</b>; // 待ち時間も兼ねる
+  await toast.animate(hide, 250).<b>finished</b>;
+} catch (e) {
+  // cancel() されると AbortError になる
+}</pre>
+            </section>
+
+            <section>
+                <h2><span>6</span>CSSアニメーションも操作する</h2>
+                <p>この棒は <code>@keyframes</code> で動いています。<code>getAnimations()</code> で取り出せば、同じように操作できます。</p>
+                <div class="stage center"><div class="bars" id="bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+                <div class="controls">
+                    <button class="btn primary" id="barsToggle">一時停止</button>
+                    <label class="grow">速度 <input type="range" id="barsRate" min="0.2" max="4" step="0.1" value="1"></label>
+                </div>
+                <div class="status" id="barsStatus"></div>
+<pre>const anims = bars.<b>getAnimations</b>({ subtree: true });
+anims.forEach(a => a.pause());
+anims.forEach(a => a.updatePlaybackRate(2));</pre>
+            </section>
+
+            <section class="wide">
+                <h2><span>7</span>FLIP — 並び替えと折り返しをなめらかに</h2>
+                <p>幅を変えると折り返しで要素が別の行へ移ります。変化前後の位置の差を <code>transform</code> で埋め、<code>composite: 'add'</code> で重ねるので、途中で動かし直しても飛びません。</p>
+                <div class="controls">
+                    <button class="btn primary" id="shuffleBtn">シャッフル</button>
+                    <button class="btn" id="sortBtn">番号順</button>
+                    <label class="grow">幅 <input type="range" id="flipWidth" min="35" max="100" value="100"></label>
+                </div>
+                <div id="flip"></div>
+<pre>const last = { x: el.offsetLeft, y: el.offsetTop };         // Last（Firstは前回の記録）
+const dx = first.x - last.x, dy = first.y - last.y;         // Invert
+el.<b>animate</b>(                                                 // Play
+  { transform: [`translate(${dx}px, ${dy}px)`, 'translate(0, 0)'] },
+  { duration: 300, easing: 'cubic-bezier(.42, 0, .35, 1.02)', <b>composite: 'add'</b> }
+);</pre>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+
+        /* 1. 何度でも最初から再生 */
+        $("shakeBtn").addEventListener("click", () => {
+            $("shakeBox").animate(
+                { translate: ["0", "-8px", "8px", "-8px", "8px", "0"] },
+                { duration: 350, easing: "ease-in-out" }
+            );
+        });
+
+        /* 2. クリック位置へ移動 */
+        $("moveStage").addEventListener("click", (e) => {
+            const stage = e.currentTarget;
+            const box = $("moveBox");
+            const rect = stage.getBoundingClientRect();
+            const x = e.clientX - rect.left - stage.clientLeft - box.offsetWidth / 2;
+            const y = e.clientY - rect.top - stage.clientTop - box.offsetHeight / 2;
+            const from = getComputedStyle(box).translate;
+            const to = `${x}px ${y}px`;
+            box.style.translate = to;
+            box.animate({ translate: [from, to] }, { duration: 500, easing: "ease-out" });
+        });
+
+        /* 3. composite の比較 */
+        const STEPS = 4;
+        let step = 0;
+        $("compositeBtn").addEventListener("click", () => {
+            step = (step + 1) % (STEPS + 1); // 右端まで行ったら左端へ戻る
+            for (const box of $("compositeStage").querySelectorAll(".box")) {
+                const before = box.offsetLeft;
+                box.style.left = `calc((100% - 48px) * ${step / STEPS})`;
+                const dx = box.offsetLeft - before;
+                box.animate(
+                    { transform: [`translateX(${-dx}px)`, "translateX(0)"] },
+                    { duration: 600, easing: "ease-in-out", composite: box.dataset.composite }
+                );
+            }
+        });
+
+        /* 4. 再生コントロール */
+        const anim = $("playBox").animate(
+            [
+                { left: "24px", rotate: "0deg", borderRadius: "10px", backgroundColor: "#3d5afe" },
+                { borderRadius: "50%", backgroundColor: "#ff6d3a", offset: 0.6 },
+                { left: "calc(100% - 72px)", rotate: "360deg", borderRadius: "10px", backgroundColor: "#12a77b" },
+            ],
+            { duration: 3000, easing: "ease-in-out", fill: "both" }
+        );
+        anim.pause();
+
+        for (const btn of document.querySelectorAll("[data-act]")) {
+            btn.addEventListener("click", () => anim[btn.dataset.act]());
+        }
+        $("rate").addEventListener("change", (e) => {
+            // reverse() 後は playbackRate が負になるので、向きは保つ
+            anim.updatePlaybackRate(Math.sign(anim.playbackRate) * e.target.value);
+        });
+        $("seek").addEventListener("input", (e) => {
+            anim.pause();
+            anim.currentTime = Number(e.target.value);
+        });
+        (function showStatus() {
+            const t = anim.currentTime; // cancel() 後は null
+            $("seek").value = t ?? 0;
+            $("playStatus").textContent =
+                `playState: ${anim.playState} / currentTime: ${t === null ? "null" : Math.round(t)} / playbackRate: ${anim.playbackRate}`;
+            requestAnimationFrame(showStatus);
+        })();
+
+        /* 5. トースト */
+        const toast = $("toast");
+        const toastBar = $("toastBar");
+        let toastAnim = null;
+        let saveCount = 0;
+
+        const run = (el, keyframes, options) => {
+            toastAnim = el.animate(keyframes, options);
+            return toastAnim.finished;
+        };
+
+        $("toastBtn").addEventListener("click", async () => {
+            toastAnim?.cancel(); // 表示中なら前の流れを中断する
+            $("toastText").textContent = `保存しました（${++saveCount}回目）`;
+            const hidden = { opacity: 0, transform: "translateY(20px)" };
+            const shown = { opacity: 1, transform: "translateY(0)" };
+            toast.style.visibility = "visible";
+            try {
+                await run(toast, [hidden, shown], { duration: 250, easing: "ease-out" });
+                await run(toastBar, { transform: ["scaleX(1)", "scaleX(0)"] }, { duration: 2000, fill: "forwards" });
+                const bar = toastAnim;
+                await run(toast, [shown, hidden], { duration: 250, easing: "ease-in" });
+                toast.style.visibility = "hidden";
+                bar.cancel(); // fill を解除してバーを元に戻す
+            } catch (e) {
+                if (e.name !== "AbortError") throw e;
+                // 中断時は次のクリックの処理が続きを引き受ける
+            }
+        });
+        toast.addEventListener("mouseenter", () => {
+            if (toastAnim?.effect.target === toastBar && toastAnim.playState === "running") toastAnim.pause();
+        });
+        toast.addEventListener("mouseleave", () => {
+            if (toastAnim?.effect.target === toastBar && toastAnim.playState === "paused") toastAnim.play();
+        });
+
+        /* 6. CSSアニメーションを操作 */
+        const barAnims = $("bars").getAnimations({ subtree: true });
+        let barsPaused = false;
+        const setBarsPaused = (paused) => {
+            barsPaused = paused;
+            barAnims.forEach((a) => (paused ? a.pause() : a.play()));
+            $("barsToggle").textContent = paused ? "再生" : "一時停止";
+        };
+        $("barsToggle").addEventListener("click", () => setBarsPaused(!barsPaused));
+        $("barsRate").addEventListener("input", (e) => {
+            barAnims.forEach((a) => a.updatePlaybackRate(Number(e.target.value)));
+        });
+        $("barsStatus").textContent =
+            `${barAnims.length}個の ${barAnims[0].constructor.name}（animationName: ${barAnims[0].animationName}）を取得`;
+        // 動きを減らす設定の環境では、ループするアニメーションを止めておく
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) setBarsPaused(true);
+
+        /* 7. FLIP */
+        const flip = $("flip");
+        const items = Array.from({ length: 18 }, (_, i) => {
+            const el = document.createElement("div");
+            el.textContent = i + 1;
+            el.style.width = `${64 + (i * 37) % 60}px`;
+            el.style.background = `hsl(${225 + i * 8} 62% 50%)`;
+            return el;
+        });
+        flip.append(...items);
+
+        const readPos = (el) => ({ x: el.offsetLeft, y: el.offsetTop });
+        const positions = new Map(items.map((el) => [el, readPos(el)])); // First
+
+        function playFlip() {
+            for (const el of items) {
+                const first = positions.get(el);
+                const last = readPos(el);
+                positions.set(el, last);
+                const dx = first.x - last.x;
+                const dy = first.y - last.y;
+                if (dx === 0 && dy === 0) continue;
+                el.animate(
+                    { transform: [`translate(${dx}px, ${dy}px)`, "translate(0, 0)"] },
+                    { duration: 300, easing: "cubic-bezier(.42, 0, .35, 1.02)", composite: "add" }
+                );
+            }
+        }
+
+        new ResizeObserver(playFlip).observe(flip);
+        $("flipWidth").addEventListener("input", (e) => { flip.style.width = `${e.target.value}%`; });
+
+        $("shuffleBtn").addEventListener("click", () => {
+            const order = [...items];
+            for (let i = order.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [order[i], order[j]] = [order[j], order[i]];
+            }
+            flip.append(...order);
+            playFlip();
+        });
+        $("sortBtn").addEventListener("click", () => {
+            flip.append(...items);
+            playFlip();
+        });
+    </script>
+</body>
+
+</html>
